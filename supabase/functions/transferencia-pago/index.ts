@@ -90,7 +90,7 @@ async function crear(tok: string, tipo: string) {
   if (!emailOk(t.pagador_email)) return { ok: false, error: "sin_correo" };
   const nom = nominal(t, tipo);
   const monto = c.modo_prueba && c.monto_prueba ? Number(c.monto_prueba) : nom;
-  if (monto < 350) return { ok: false, error: "monto_invalido" };
+  if (monto < 1) return { ok: false, error: "monto_invalido" };
   let p: any;
   if (mio) {
     const { data } = await sb.from("tr_pagos").update({ monto, monto_nominal: nom, estado: "pendiente", intento: mio.intento + 1, updated_at: new Date().toISOString() }).eq("id", mio.id).neq("estado", "pagado").select("*").single();
@@ -105,6 +105,7 @@ async function crear(tok: string, tipo: string) {
   if (!j.url || !j.token) throw new Error("FLOW_SIN_URL");
   await sb.from("tr_pagos").update({ flow_token: j.token, flow_orden: j.flowOrder ? String(j.flowOrder) : null }).eq("id", p.id);
   await evento(t.id, "pago_iniciado", { tipo, monto, intento: p.intento });
+  if (!mio && tipo === "servicio") await correo([t.pagador_email], `Su solicitud de transferencia · ${t.patente}`, `<p style="margin:0 0 12px"><b>Recibimos su solicitud de transferencia del vehículo ${esc(t.patente)}.</b></p><p>Si no alcanzó a completar el pago, puede retomarlo desde el seguimiento de su trámite. Guarde este correo: el enlace es su acceso.</p>${boton(linkSeg(t.token), "Ver mi trámite")}`).catch(() => null);
   return { ok: true, url: `${j.url}?token=${j.token}`, monto };
 }
 

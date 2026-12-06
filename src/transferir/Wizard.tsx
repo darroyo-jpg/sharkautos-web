@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Marco from './Marco'
 import Calculadora, { Desglose, redondo, type Calculo } from './Calculadora'
 import { llamar, llamarPago, msg } from './api'
-import { formatoRut, rutOk, emailOk, telOk, pesos, requiereConyuge } from './validar'
+import { formatoRut, limpiarRut, rutOk, emailOk, telOk, pesos, requiereConyuge } from './validar'
 
 const parte = (email = '') => ({ tipo: 'persona', nombre: '', rut: '', email, telefono: '', domicilio: '', estado_civil: '', regimen: '', conyuge: { nombre: '', rut: '', email: '', telefono: '' }, representante: { nombre: '', rut: '', email: '', telefono: '' } })
 const CONF: [string, string][] = [
@@ -95,9 +95,11 @@ function errPersona(p: any, rol: string, etq: string) {
   }
   return ''
 }
+// El servidor espera el RUT sin puntos y con guion (12345678-5).
+const rn = (r: string) => { const c = limpiarRut(r); return c.slice(0, -1) + '-' + c.slice(-1) }
 const partesApi = (p: any) => (p.tipo === 'empresa'
-  ? { tipo: 'empresa', razon_social: p.nombre, nombre: p.nombre, rut: p.rut, email: p.email, telefono: p.telefono, domicilio: p.domicilio, representante: p.representante }
-  : { tipo: 'persona', nombre: p.nombre, rut: p.rut, email: p.email, telefono: p.telefono, domicilio: p.domicilio, estado_civil: p.estado_civil, regimen: p.regimen, conyuge: p.conyuge })
+  ? { tipo: 'empresa', razon_social: p.nombre, nombre: p.nombre, rut: rn(p.rut), email: p.email, telefono: p.telefono, domicilio: p.domicilio, representante: { ...p.representante, rut: rn(p.representante.rut) } }
+  : { tipo: 'persona', nombre: p.nombre, rut: rn(p.rut), email: p.email, telefono: p.telefono, domicilio: p.domicilio, estado_civil: p.estado_civil, regimen: p.regimen, conyuge: { ...p.conyuge, rut: rn(p.conyuge.rut) } })
 
 export default function Wizard() {
   const q = useMemo(() => new URLSearchParams(location.search), [])
@@ -133,7 +135,7 @@ export default function Wizard() {
     if (!terminos) return setError('Debe aceptar los Términos y Condiciones.')
     if (!calc) return
     setCargando(true)
-    const r = await llamar({ accion: 'iniciar', patente: calc.patente, precio: calc.precio, version: calc.version, km, pagador: rol, servicios: !!extra,
+    const r = await llamar({ accion: 'iniciar', patente: calc.patente, precio: calc.precio, version: calc.version, tasacion: calc.tasacion, km, pagador: rol, servicios: !!extra,
       confirmaciones: { ...conf, acepta_terminos: true }, vendedor: partesApi(vend), comprador: partesApi(comp) })
     if (!r.ok) { setCargando(false); return setError(msg(r.error)) }
     try { localStorage.setItem('tr_ultimo', r.token) } catch { /* sin almacenamiento */ }

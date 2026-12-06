@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { llamar, msg } from './api'
 import { pesos } from './validar'
 
-export type Calculo = { patente: string; veh: any; version: string; precio: string; dg: any }
+export type Calculo = { patente: string; veh: any; version: string; tasacion: number; precio: string; dg: any }
 export const redondo = (n: number | string) => Math.round(Number(n))
 
 export function Desglose({ dg, servicios = 0 }: { dg: any; servicios?: number }) {
@@ -29,7 +29,7 @@ export function Desglose({ dg, servicios = 0 }: { dg: any; servicios?: number })
 export default function Calculadora({ inicial, onCambio, compacta }: { inicial?: string; onCambio?: (c: Calculo | null) => void; compacta?: boolean }) {
   const [patente, setPatente] = useState(inicial || '')
   const [veh, setVeh] = useState<any>(null)
-  const [version, setVersion] = useState('')
+  const [version, setVersion] = useState('') // «nombre::tasación»: una misma versión puede repetirse con tasaciones distintas
   const [precio, setPrecio] = useState('')
   const [dg, setDg] = useState<any>(null)
   const [cargando, setCargando] = useState(false)
@@ -41,14 +41,14 @@ export default function Calculadora({ inicial, onCambio, compacta }: { inicial?:
     const r = await llamar({ accion: 'consultar', patente })
     setCargando(false)
     if (r.error) return setError(msg(r.error))
-    setVeh(r.vehiculo); setVersion(r.requiere_version ? '' : r.vehiculo.versiones[0]?.version || '')
+    setVeh(r.vehiculo); setVersion(r.requiere_version ? '' : r.vehiculo.versiones[0] ? r.vehiculo.versiones[0].version + '::' + r.vehiculo.versiones[0].tasacion : '')
   }
   const calcular = async () => {
     setError(''); setCargando(true)
-    const r = await llamar({ accion: 'calcular', patente, precio, quien_paga: 'comprador', version })
+    const r = await llamar({ accion: 'calcular', patente, precio, quien_paga: 'comprador', version: version.split('::')[0], tasacion: version.split('::')[1] })
     setCargando(false)
     if (r.error) return setError(msg(r.error))
-    setDg(r.desglose); avisar({ patente, veh, version, precio, dg: r.desglose })
+    setDg(r.desglose); avisar({ patente, veh, version: version.split('::')[0], tasacion: Number(version.split('::')[1] || 0), precio, dg: r.desglose })
   }
   useEffect(() => { if (inicial && inicial.length >= 5) void consultar() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const limpiar = () => { setDg(null); avisar(null) }
@@ -69,7 +69,7 @@ export default function Calculadora({ inicial, onCambio, compacta }: { inicial?:
               <label htmlFor="calc-ver">Versión (define la tasación fiscal del SII)</label>
               <select id="calc-ver" value={version} onChange={(e) => { setVersion(e.target.value); limpiar() }}>
                 <option value="">Elija…</option>
-                {veh.versiones.map((v: any) => <option key={v.version} value={v.version}>{v.version} — tasación {pesos(v.tasacion)}</option>)}
+                {veh.versiones.map((v: any) => <option key={v.version + v.tasacion} value={v.version + '::' + v.tasacion}>{v.version} — tasación {pesos(v.tasacion)}</option>)}
               </select>
             </>
           )}

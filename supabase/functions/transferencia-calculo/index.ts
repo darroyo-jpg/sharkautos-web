@@ -1,4 +1,4 @@
-// transferencia-calculo v3 (06-12-2026): v2 + servicio recomendado ($5.900), pagador (quién inicia), CORS localhost solo con TR_CORS_LOCAL=1.
+// transferencia-calculo v3.1 (06-12-2026): v2 + servicio recomendado ($5.900), pagador (quién inicia), CORS localhost solo con TR_CORS_LOCAL=1.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SBU = Deno.env.get("SUPABASE_URL")!;
@@ -22,10 +22,10 @@ async function vehiculo(patente: string) {
   const uniq = vs.filter((v, i) => vs.findIndex((w) => w.version === v.version && w.tasacion === v.tasacion) === i);
   return { patente: d.patente ?? patente, marca: d.marca ?? null, modelo: d.modelo ?? null, anio: d.anio ?? null, exacta: !!d.tasacion?.exacta, versiones: uniq };
 }
-function elegir(v: any, version?: string) {
+function elegir(v: any, version?: string, tasacion?: number) {
   if (!v || !v.versiones.length) return { error: "tasacion_no_disponible" };
   const dist = new Set(v.versiones.map((x: any) => x.tasacion));
-  if (version) { const f = v.versiones.find((x: any) => x.version === version); if (!f) return { error: "version_invalida" }; return { tasacion: f.tasacion, version: f.version }; }
+  if (version) { const f = v.versiones.find((x: any) => x.version === version && (!tasacion || x.tasacion === tasacion)); if (!f) return { error: "version_invalida" }; return { tasacion: f.tasacion, version: f.version }; }
   if (dist.size === 1) return { tasacion: v.versiones[0].tasacion, version: v.versiones[0].version };
   return { error: "version_requerida" };
 }
@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
   const quien = ["comprador", "vendedor", "mitad"].includes(b.quien_paga) ? b.quien_paga : "comprador";
   const v = await vehiculo(patente);
   if (!v) return json({ error: "no_encontrada" });
-  const e: any = elegir(v, b.version ? String(b.version) : undefined);
+  const e: any = elegir(v, b.version ? String(b.version) : undefined, num(b.tasacion));
   if (e.error) return json({ error: e.error, vehiculo: v });
   let dg; try { dg = await desglose(precio, e.tasacion, quien); } catch { return json({ error: "servicio_no_disponible" }, 503); }
 
