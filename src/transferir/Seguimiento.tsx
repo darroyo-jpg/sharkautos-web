@@ -3,10 +3,11 @@ import Marco from './Marco'
 import { estado as leerEstado, llamarPago, msg, SOPORTE } from './api'
 import { pesos } from './validar'
 import { redondo } from './Calculadora'
+import Datos from './Datos'
 
 // Orden definitivo: primero se paga el servicio, se revisa, se paga impuesto y arancel, y después se firma.
 const ETAPAS: [string, string][] = [
-  ['iniciada', 'Solicitud recibida'], ['revision', 'Servicio pagado y trámite en revisión'], ['pagada', 'Pagos completos'],
+  ['iniciada', 'Solicitud recibida'], ['revision', 'Servicio pagado: complete los datos y pague impuesto y arancel'], ['pagada', 'Pagos completos'],
   ['esperando_firmas', 'Firma electrónica ante notario'], ['firmada', 'Contrato firmado'], ['en_registro_civil', 'En el Registro Civil'], ['completada', 'Transferencia lista'],
 ]
 const ROL: Record<string, string> = { vendedor: 'Vendedor', comprador: 'Comprador', conyuge_vendedor: 'Cónyuge / conviviente del vendedor', representante_vendedor: 'Representante del vendedor', representante_comprador: 'Representante del comprador' }
@@ -75,6 +76,7 @@ export default function Seguimiento() {
   const monto1 = Number(dg.servicio || 0) + Number(d.servicios_total || 0)
   const v = d.vehiculo || {}
   const ok1 = p1?.estado === 'pagado', ok2 = p2?.estado === 'pagado'
+  const datosOk = !!d.datos_completos
 
   return (
     <Marco titulo="Seguimiento de mi trámite | SharkAutos" noindex>
@@ -105,11 +107,13 @@ export default function Seguimiento() {
               {ok1 ? <span className="chip ok">Pagado</span> : <button type="button" className="btn" disabled={!!ocupado || bloq} onClick={() => pagar('servicio')}>{ocupado === 'servicio' ? 'Abriendo…' : 'Pagar'}</button>}
             </div>
             <div className={'pago' + (ok2 ? ' hecho' : !ok1 ? ' bloqueado' : '')}>
-              <div><b>Pago 2 · Impuesto y Registro Civil</b><small>{ok1 ? 'Impuesto 1,5 % y arancel' : 'Disponible después del pago 1'}</small></div>
+              <div><b>Pago 2 · Impuesto y Registro Civil</b><small>{!ok1 ? 'Disponible después del pago 1' : !datosOk ? 'Disponible al completar los datos' : 'Impuesto 1,5 % y arancel'}</small></div>
               <div className="monto">{pesos(ok2 ? p2.nominal : imp)}</div>
-              {ok2 ? <span className="chip ok">Pagado</span> : <button type="button" className="btn" disabled={!ok1 || !!ocupado || bloq} onClick={() => pagar('impuestos')}>{ocupado === 'impuestos' ? 'Abriendo…' : 'Pagar'}</button>}
+              {ok2 ? <span className="chip ok">Pagado</span> : <button type="button" className="btn" disabled={!ok1 || !datosOk || !!ocupado || bloq} onClick={() => pagar('impuestos')}>{ocupado === 'impuestos' ? 'Abriendo…' : 'Pagar'}</button>}
             </div>
           </div>
+          {ok1 && !datosOk && !bloq && <Datos token={t} rolInicial={d.pagador_rol || 'vendedor'} email={d.pagador_email || ''} telefono={d.telefono || ''} onListo={() => { void cargar(false) }} />}
+          {ok1 && datosOk && !ok2 && !bloq && <div className="ok" role="status">Datos recibidos. Ya puede pagar el <b>Pago 2</b> (impuesto y arancel); luego recibirá el enlace para firmar.</div>}
           {ok2 && d.estado === 'pagada' && <div className="ok">Pagos completos. <b>Usted y la otra parte recibirán por correo y WhatsApp el enlace para firmar.</b></div>}
           {err && <div className="err" role="alert">{err}</div>}
 

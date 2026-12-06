@@ -53,7 +53,7 @@ async function hashIp(req: Request) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + "|sharkautos"));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
-const CONF = ["cedula_vigente", "clave_unica", "no_conyuges", "sin_deuda_alimentos", "datos_veraces", "acepta_terminos"];
+const CONF = ["cedula_vigente", "clave_unica", "no_conyuges", "sin_deuda_alimentos", "datos_veraces"];
 
 // Reglas de firma del cónyuge (vendedor); POR CONFIRMAR con notario / Registro Civil.
 function requiereConyuge(estado: string, regimen: string) {
@@ -64,17 +64,25 @@ function requiereConyuge(estado: string, regimen: string) {
 const ESTADOS = ["soltero", "casado", "conviviente_civil", "divorciado", "viudo"];
 const REGIMENES = ["sociedad_conyugal", "separacion_bienes", "participacion_gananciales", "comunidad", "sin_comunidad"];
 const s = (x: unknown, n: number) => String(x ?? "").trim().slice(0, n);
+// Dirección estructurada: región, comuna, calle y número son obligatorios (de ahí sale el domicilio que usa el Registro Civil).
+function dirDe(d: any) {
+  if (!d || typeof d !== "object") return null;
+  const o = { region: s(d.region, 60), comuna: s(d.comuna, 60), calle: s(d.calle, 100), numero: s(d.numero, 12), depto: s(d.depto, 30) };
+  if (!o.region || !o.comuna || o.calle.length < 2 || !o.numero) return null;
+  return { ...o, texto: `${o.calle} ${o.numero}${o.depto ? ", " + o.depto : ""}, ${o.comuna}, ${o.region}` };
+}
 
-function armarPartes(b: any) {
+function armarPartes(b: any, estricto = false) {
   const partes: any[] = [], docs: any[] = [];
   for (const rol of ["vendedor", "comprador"]) {
     const x = b[rol]; if (!x || typeof x !== "object") return { error: "datos_incompletos", rol };
     const tipo = x.tipo === "empresa" ? "empresa" : "persona";
-    const base = { rol, tipo, nombre: s(x.nombre, 120), rut: s(x.rut, 12), email: s(x.email, 120), telefono: s(x.telefono, 20), domicilio: s(x.domicilio, 200) };
+    const dir: any = dirDe(x.direccion) ?? (!estricto && s(x.domicilio, 200).length >= 6 ? { texto: s(x.domicilio, 200) } : null); if (!dir) return { error: "direccion_invalida", rol };
+    const base = { rol, tipo, nombre: s(x.nombre, 120), rut: s(x.rut, 12), email: s(x.email, 120), telefono: s(x.telefono, 20), domicilio: dir.texto, direccion: dir };
     if (tipo === "empresa") {
       const rp = x.representante; if (!rp || typeof rp !== "object") return { error: "falta_representante", rol };
       partes.push({ ...base, razon_social: s(x.razon_social || x.nombre, 160), nombre: s(x.razon_social || x.nombre, 120), firma_requerida: false });
-      partes.push({ rol: `representante_${rol}`, tipo: "persona", nombre: s(rp.nombre, 120), rut: s(rp.rut, 12), email: s(rp.email, 120), telefono: s(rp.telefono, 20), domicilio: s(rp.domicilio, 200), firma_requerida: true });
+      partes.push({ rol: `representante_${rol}`, tipo: "persona", nombre: s(rp.nombre, 120), rut: s(rp.rut, 12), email: s(rp.email, 120), telefono: s(rp.telefono, 20), domicilio: dir.texto, direccion: dir, firma_requerida: true });
       docs.push({ rol, tipo: "erut" }, { rol, tipo: "estatuto" });
     } else {
       const ec = ESTADOS.includes(x.estado_civil) ? x.estado_civil : null;
@@ -91,12 +99,25 @@ function armarPartes(b: any) {
   return { partes, docs };
 }
 
+async function completar(b: any) {
+  const tok = String(b.t ?? "");
+  if (!/^[0-9a-f]{32,64}$/.test(tok)) return { error: "no_existe" };
+  const { data: t } = await sb.from("tr_transferencias").select("id").eq("token", tok).maybeSingle();
+  if (!t) return { error: "no_existe" };
+  const ap: any = armarPartes(b, true);
+  if (ap.error) return ap;
+  const { data, error } = await sb.rpc("tr_completar_srv", { p: { id: t.id, partes: ap.partes, docs: ap.docs } });
+  if (error) return { error: "no_se_pudo_completar" };
+  return data?.ok ? { ...data, partes_firman: ap.partes.filter((x: any) => x.firma_requerida).map((x: any) => x.rol), documentos: ap.docs } : data;
+}
+
 Deno.serve(async (req) => {
   H = cors(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: H });
   if (req.method !== "POST") return json({ error: "metodo" }, 405);
   const b = await req.json().catch(() => null);
   if (!b) return json({ error: "cuerpo_invalido" }, 400);
+  if (b.accion === "completar") return json(await completar(b));
   const patente = String(b.patente ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!patOk(patente)) return json({ error: "patente_invalida" });
   const accion = b.accion;
@@ -119,30 +140,41 @@ Deno.serve(async (req) => {
 
   if (accion === "calcular") return json({ ok: true, vehiculo: v, version: e.version, desglose: dg });
 
-  if (accion === "iniciar") {
+  // Compatibilidad: formulario antiguo (con vendedor y comprador completos) — se mantiene mientras exista en el sitio.
+  if (accion === "iniciar" && b.vendedor && b.comprador) {
     const conf = b.confirmaciones ?? {};
     if (!CONF.every((k) => conf[k] === true)) return json({ error: "confirmaciones_incompletas" });
     const ap: any = armarPartes(b);
     if (ap.error) return json(ap);
-    const pagadorRol = b.pagador === "vendedor" ? "vendedor" : "comprador";
-    const pagador = ap.partes.find((x: any) => x.rol === pagadorRol);
     const km = num(b.km);
-    const p = {
-      patente, quien_paga: pagadorRol, desglose: dg, tasacion_version: e.version, vehiculo: v, km: km > 0 && km < 2_000_000 ? km : null,
-      confirmaciones: conf, ip_hash: await hashIp(req), partes: ap.partes, docs: ap.docs,
-    };
+    const p = { patente, quien_paga: quien, desglose: dg, tasacion_version: e.version, vehiculo: v, km: km > 0 && km < 2_000_000 ? km : null, confirmaciones: conf, ip_hash: await hashIp(req), partes: ap.partes, docs: ap.docs };
     const { data, error } = await sb.rpc("tr_iniciar_srv", { p });
     if (error) return json({ error: "no_se_pudo_iniciar" }, 400);
     if (!data?.ok) return json(data);
+    return json({ ...data, id: undefined, desglose: dg, partes_firman: ap.partes.filter((x: any) => x.firma_requerida).map((x: any) => x.rol), documentos: ap.docs });
+  }
+
+  if (accion === "iniciar") {
+    const conf = b.confirmaciones ?? {};
+    if (conf.acepta_terminos !== true) return json({ error: "confirmaciones_incompletas" });
+    if (!CONF.every((k) => conf[k] === true)) return json({ error: "confirmaciones_incompletas" });
+    const email = s(b.email, 120).toLowerCase(), telefono = s(b.telefono, 20);
+    if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email)) return json({ error: "correo_invalido" });
+    if (telefono.replace(/\D/g, "").length < 8) return json({ error: "telefono_invalido" });
+    const pagadorRol = b.pagador === "vendedor" ? "vendedor" : "comprador";
+    const km = num(b.km);
     const extra = b.servicios === true;
     const cfg = await config();
     const stot = extra ? cfg.servicios_precio : 0;
-    await sb.from("tr_transferencias").update({
-      pagador_rol: pagadorRol, pagador_email: String(pagador?.email ?? "").toLowerCase(),
-      servicios_extra: extra ? [{ id: "informe_completo", nombre: "Informe completo del vehículo", precio: stot }] : [], servicios_total: stot,
-      total: Number(dg.total) + stot,
-    }).eq("id", data.id);
-    return json({ ...data, id: undefined, total: Number(dg.total) + stot, desglose: dg, servicios_total: stot, partes_firman: ap.partes.filter((x: any) => x.firma_requerida).map((x: any) => x.rol), documentos: ap.docs });
+    const p = {
+      patente, desglose: dg, tasacion_version: e.version, vehiculo: v, km: km > 0 && km < 2_000_000 ? km : null, confirmaciones: conf, ip_hash: await hashIp(req),
+      pagador_rol: pagadorRol, pagador_email: email, telefono, servicios_total: stot,
+      servicios_extra: extra ? [{ id: "informe_completo", nombre: "Informe completo del vehículo", precio: stot }] : [],
+    };
+    const { data, error } = await sb.rpc("tr_iniciar_min", { p });
+    if (error) return json({ error: "no_se_pudo_iniciar" }, 400);
+    if (!data?.ok) return json(data);
+    return json({ ok: true, token: data.token, modo_prueba: data.modo_prueba, total: Number(dg.total) + stot, desglose: dg, servicios_total: stot });
   }
   return json({ error: "accion_desconocida" }, 400);
 });

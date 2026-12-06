@@ -34,6 +34,6 @@ export const MENSAJES: Record<string, string> = {
   falta_regimen: 'Indique el régimen matrimonial.', falta_conyuge: 'Faltan los datos del cónyuge o conviviente.', confirmaciones_incompletas: 'Debe aceptar todas las declaraciones.',
   demasiados_intentos: 'Demasiados intentos. Pruebe más tarde.', sin_conexion: 'Sin conexión. Intente de nuevo.', no_se_pudo_iniciar: 'No pudimos crear el trámite.',
   pago_no_disponible: 'El pago no está disponible por ahora. Intente de nuevo en unos minutos.', bloqueada: 'Este trámite está detenido y no admite pagos.',
-  ya_pagado: 'Este pago ya fue recibido.', falta_pago_servicio: 'Primero debe pagar el servicio.', no_existe: 'No encontramos este trámite.',
+  ya_pagado: 'Este pago ya fue recibido.', direccion_invalida: 'Revise el domicilio: región, comuna, calle y número son obligatorios.', correo_invalido: 'Revise el correo.', telefono_invalido: 'Revise el celular.', falta_datos: 'Primero complete los datos de las partes.', ya_completado: 'Los datos ya fueron enviados.', no_se_pudo_completar: 'No pudimos guardar los datos. Revise e intente de nuevo.', falta_pago_servicio: 'Primero debe pagar el servicio.', no_existe: 'No encontramos este trámite.',
 }
 export const msg = (e: string) => MENSAJES[e] || 'Ocurrió un problema. Intente de nuevo.'

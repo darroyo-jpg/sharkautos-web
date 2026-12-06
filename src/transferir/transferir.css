@@ -79,3 +79,6 @@
 .tr-app .chat-opc button.persona{color:var(--nv);font-weight:700}
 .tr-app .chat-form{display:flex;flex-direction:column;gap:6px;margin-top:8px}.tr-app .chat-form input,.tr-app .chat-form textarea{padding:9px;font-size:14px}
 .tr-app .calc .aviso{margin-top:12px}
+.tr-app .confirma{background:#eef4ff;border:1px solid #cfe0ff;border-radius:12px;padding:12px 14px;margin:12px 0}.tr-app .confirma p{margin:0 0 6px}
+.tr-app .datos{border-top:2px solid #cfe0ff;margin-top:18px;padding-top:6px}.tr-app .datos h4{margin:14px 0 4px;color:var(--nv)}
+.tr-app .btn.sel,.tr-app .btn-s.sel{outline:2px solid var(--az)}

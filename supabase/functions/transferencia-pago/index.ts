@@ -87,6 +87,7 @@ async function crear(tok: string, tipo: string) {
   const mio = (pagos ?? []).find((p: any) => p.tipo === tipo);
   if (mio?.estado === "pagado") return { ok: false, error: "ya_pagado" };
   if (tipo === "impuestos" && !(pagos ?? []).some((p: any) => p.tipo === "servicio" && p.estado === "pagado")) return { ok: false, error: "falta_pago_servicio" };
+  if (tipo === "impuestos" && !t.datos_completos) return { ok: false, error: "falta_datos" };
   if (!emailOk(t.pagador_email)) return { ok: false, error: "sin_correo" };
   const nom = nominal(t, tipo);
   const monto = c.modo_prueba && c.monto_prueba ? Number(c.monto_prueba) : nom;
@@ -140,7 +141,7 @@ async function despuesDePago(p: any) {
     await evento(t.id, "pago_servicio", { monto: p.monto });
     await correo([t.pagador_email], `Recibimos su pago · Transferencia ${t.patente}`,
       `${prueba}<p style="margin:0 0 12px"><b>Recibimos el pago del servicio de transferencia.</b></p>${resumen}
-       <p>Revisaremos el vehículo y los datos de las partes. <b>El siguiente paso</b> es pagar el impuesto y el arancel del Registro Civil (${pesos(nominal(t, "impuestos"))}); lo hace desde el seguimiento de su trámite:</p>${boton(url, "Continuar con mi transferencia")}`);
+       <p><b>El siguiente paso:</b> complete los datos del vendedor y del comprador (nombre, RUT, domicilio, celular y correo). Con ellos preparamos el contrato. Después paga el impuesto y el arancel del Registro Civil (${pesos(nominal(t, "impuestos"))}) y recién ahí se firma. Todo desde el seguimiento de su trámite:</p>${boton(url, "Completar los datos")}`);
     await correo([soporte], `💳 Pago 1 recibido · ${t.patente}`, `<p><b>Pago del servicio recibido</b> (${pesos(p.monto)}${t.modo_prueba ? ", PRUEBA" : ""}). Pagador: ${esc(t.pagador_email)} (${esc(t.pagador_rol)}).</p>${boton(url, "Ver trámite")}`);
   } else {
     await sb.from("tr_transferencias").update({ estado: "pagada", pago_estado: "pagado", firmak_pendiente: true, updated_at: new Date().toISOString() }).eq("id", t.id);
