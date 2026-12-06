@@ -17,6 +17,7 @@ function setAttrs(el: HTMLElement, attrs: Record<string, string>) {
 function toNodes(html: string): ChildNode[] {
   const t = document.createElement('template')
   t.innerHTML = html
+  t.content.querySelectorAll('noscript').forEach((n) => n.remove())
   return Array.from(t.content.childNodes)
 }
 
