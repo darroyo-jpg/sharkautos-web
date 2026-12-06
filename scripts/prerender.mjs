@@ -10,7 +10,24 @@ if (!existsSync(DIST)) throw new Error('Falta dist/. Ejecute primero vite build.
 const attrs = (o) => Object.entries(o).map(([k, v]) => (v === '' ? ` ${k}` : ` ${k}="${v}"`)).join('')
 const lf = (s) => s.replaceAll('\r\n', '\n')
 
-rmSync(join(DIST, 'assets'), { recursive: true, force: true })
+// La app de React (assets/) se conserva solo para /transferir/*; el resto del sitio es HTML estático.
+const shell = readFileSync(join(DIST, 'index.html'), 'utf8')
+const faq = JSON.parse(readFileSync(join(ROOT, 'src/transferir/faq.json'), 'utf8'))
+const TR = [
+  { ruta: 'transferir', titulo: 'Transferir mi auto 100 % en línea | SharkAutos', desc: 'Transfiera su auto en línea: cálculo exacto del impuesto, firma electrónica ante notario, pago seguro con Flow y seguimiento. Sin ir a una notaría.', faq: faq.persona, index: true },
+  { ruta: 'transferir/automotoras', titulo: 'Transferencias para automotoras | SharkAutos', desc: 'Transfiera los vehículos de su automotora o corredora 100 % en línea: firma electrónica ante notario, E-RUT y estatutos, seguimiento de cada trámite.', faq: faq.automotora, index: true },
+  { ruta: 'transferir/iniciar', titulo: 'Solicitar transferencia | SharkAutos', desc: '', index: false },
+  { ruta: 'transferir/seguimiento', titulo: 'Seguimiento de mi trámite | SharkAutos', desc: '', index: false },
+  { ruta: 'transferir/terminos', titulo: 'Términos y condiciones del servicio de transferencia | SharkAutos', desc: 'Términos y condiciones del servicio de transferencia de vehículos en línea de SharkAutos.', index: false },
+]
+const e = (x) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+for (const r of TR) {
+  const ld = r.faq ? '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: r.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }).replace(/</g, '\u003c') + '</script>' : ''
+  const head = '<title>' + e(r.titulo) + '</title>' + (r.desc ? '<meta name="description" content="' + e(r.desc) + '">' : '') + '<meta name="robots" content="' + (r.index ? 'index,follow' : 'noindex,nofollow') + '"><link rel="canonical" href="https://sharkautos.cl/' + r.ruta + '/">' + ld
+  const dir = join(DIST, r.ruta)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'index.html'), shell.replace(/<title>[^<]*<[/]title>/, () => head))
+}
 
 let n = 0
 for (const f of readdirSync(DATA)) {

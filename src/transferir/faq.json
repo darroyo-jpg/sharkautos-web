@@ -1,0 +1,24 @@
+{
+  "persona": [
+    { "q": "¿Cuánto cuesta transferir un auto con SharkAutos?", "a": "El costo tiene tres partes: el servicio de SharkAutos ($57.900), el arancel del Registro Civil ($39.240) y el impuesto de transferencia, que es el 1,5 % del mayor valor entre el precio de venta y la tasación fiscal del SII. Con la calculadora de esta página ve el monto exacto de su auto antes de pagar." },
+    { "q": "¿Por qué se cobra en dos pagos?", "a": "El primer pago es el servicio de SharkAutos: con él revisamos el vehículo y los datos de las partes. El segundo pago es el impuesto y el arancel del Registro Civil, que son costos del Estado. Los cobramos aparte para que usted pague el impuesto solo cuando el trámite está revisado." },
+    { "q": "¿Tengo que ir a una notaría?", "a": "No. La firma se hace en línea con Clave Única o reconocimiento facial, y un notario autoriza el contrato. Usted y la otra parte reciben el enlace de firma por correo y por WhatsApp." },
+    { "q": "¿Qué necesito para empezar?", "a": "La patente del vehículo, el precio de venta acordado y los datos del vendedor y del comprador (nombre, RUT, correo, celular y domicilio). Ambas partes necesitan cédula de identidad vigente y Clave Única o la posibilidad de hacer reconocimiento facial desde el celular." },
+    { "q": "¿Quién paga la transferencia, el comprador o el vendedor?", "a": "Lo acuerdan entre ustedes. En la solicitud paga quien la inicia; si convienen repartir el costo, se lo transfieren entre ustedes." },
+    { "q": "¿Cuánto demora el trámite?", "a": "Una vez que ambas partes firman, el contrato se envía al Registro Civil. El plazo de inscripción depende del Registro Civil; en el seguimiento de su trámite ve cada etapa." },
+    { "q": "¿Qué pasa si el vendedor o el comprador debe pensión de alimentos?", "a": "La ley no permite transferir un vehículo si alguna de las partes figura en el Registro Nacional de Deudores de Pensiones de Alimentos. Si ocurre, el trámite se detiene y no se realiza el cobro del impuesto y arancel." },
+    { "q": "¿Cuándo debe firmar también el cónyuge?", "a": "Si el vendedor está casado en sociedad conyugal o es conviviente civil, su cónyuge o conviviente también debe firmar. Le pedimos sus datos al iniciar el trámite." },
+    { "q": "¿Puedo transferir un auto de una empresa?", "a": "Sí. Firma el representante legal y necesitamos el E-RUT y los estatutos vigentes de la empresa en PDF. Si usted vende o compra muchos autos, mire la página para automotoras." },
+    { "q": "¿Qué pasa si me arrepiento o el trámite no se puede realizar?", "a": "Las condiciones de devolución están en los Términos y Condiciones. Si el trámite se detiene por una causa que la ley o el Registro Civil impiden, no se cobra el impuesto ni el arancel." },
+    { "q": "¿Cómo recibo los documentos firmados?", "a": "Cuando el notario firma, los documentos notariados le llegan por correo a usted y a la otra parte, y también quedan disponibles en el seguimiento." },
+    { "q": "¿Cómo puedo contactarlos?", "a": "Escriba a soporte@sharkazul.com o use el asistente automático de esta página. Respondemos en horario hábil." }
+  ],
+  "automotora": [
+    { "q": "¿Para quién es el servicio de automotoras?", "a": "Para automotoras, corredoras y empresas que compran o venden vehículos con frecuencia y necesitan transferirlos sin llevar a los clientes a una notaría." },
+    { "q": "¿Cuánto cuesta para una automotora?", "a": "Las tarifas para volumen las acordamos según la cantidad de transferencias al mes. Déjenos sus datos y le enviamos una propuesta." },
+    { "q": "¿Pueden firmar los representantes de la empresa?", "a": "Sí. Firma el representante legal. Necesitamos el E-RUT y los estatutos vigentes de la empresa en PDF una sola vez por trámite." },
+    { "q": "¿Se pueden transferir varios autos a la vez?", "a": "Cada vehículo es un trámite. Con el acuerdo de volumen le ayudamos a cargar varios y hacer el seguimiento de todos." },
+    { "q": "¿Mi cliente tiene que ir a una notaría?", "a": "No. Su cliente firma en línea con Clave Única o reconocimiento facial, igual que en la transferencia entre personas." },
+    { "q": "¿Cuánto tardan en contactarme?", "a": "Respondemos los mensajes de automotoras en horario hábil, normalmente dentro del mismo día." }
+  ]
+}
