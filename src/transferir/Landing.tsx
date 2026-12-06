@@ -3,7 +3,7 @@ import Marco from './Marco'
 import Calculadora from './Calculadora'
 import { Antifraude, Consejos, Legislacion, Preguntas, Pasos } from './Secciones'
 import { llamar, msg } from './api'
-import { emailOk } from './validar'
+import { emailOk, patenteError } from './validar'
 
 function Inicio() {
   const [rol, setRol] = useState<'vendedor' | 'comprador'>('vendedor')
@@ -15,7 +15,7 @@ function Inicio() {
 
   const buscar = async (e: React.FormEvent) => {
     e.preventDefault(); setError('')
-    if (patente.length < 5) return setError('Ingrese la patente.')
+    { const pe = patenteError(patente); if (pe) return setError(pe) }
     if (!emailOk(email)) return setError('Ingrese un correo válido: allí le enviaremos el seguimiento.')
     setCargando(true)
     const r = await llamar({ accion: 'consultar', patente })

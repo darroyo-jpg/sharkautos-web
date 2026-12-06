@@ -26,7 +26,7 @@ export async function estado(t: string) {
 }
 
 export const MENSAJES: Record<string, string> = {
-  patente_invalida: 'La patente no parece válida.', no_encontrada: 'No encontramos esa patente.', precio_invalido: 'Revise el precio.',
+  patente_invalida: 'El formato de la patente no es válido. Ej: BBCC12 (actual) o AB1234 (antiguo).', no_encontrada: 'No encontramos datos para esa patente. Revise que esté bien escrita; si el auto es recién inscrito, escríbanos a soporte@sharkazul.com.', precio_invalido: 'Revise el precio.',
   tasacion_no_disponible: 'No pudimos obtener la tasación fiscal de este auto.', version_requerida: 'Elija la versión de su auto.',
   version_invalida: 'La versión elegida no es válida.', servicio_no_disponible: 'El servicio no está disponible por ahora.',
   rut_invalido: 'Hay un RUT inválido.', rut_repetido: 'Vendedor y comprador no pueden tener el mismo RUT.', mismo_rut: 'Vendedor y comprador no pueden tener el mismo RUT.',

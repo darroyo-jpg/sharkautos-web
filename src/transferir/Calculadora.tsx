@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { llamar, msg } from './api'
-import { pesos } from './validar'
+import { pesos, patenteError } from './validar'
 
 export type Calculo = { patente: string; veh: any; version: string; tasacion: number; precio: string; dg: any }
 export const redondo = (n: number | string) => Math.round(Number(n))
@@ -37,6 +37,7 @@ export default function Calculadora({ inicial, onCambio, compacta }: { inicial?:
   const avisar = (c: Calculo | null) => onCambio?.(c)
 
   const consultar = async () => {
+    const pe = patenteError(patente); if (pe) { setError(pe); setVeh(null); return }
     setError(''); setCargando(true); setDg(null); avisar(null)
     const r = await llamar({ accion: 'consultar', patente })
     setCargando(false)
