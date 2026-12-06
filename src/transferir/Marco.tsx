@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { HEADER, FOOTER } from './sitio'
 import { llamarPago, SOPORTE } from './api'
 import { emailOk } from './validar'
 
@@ -64,6 +65,18 @@ function Chat() {
 }
 
 export default function Marco({ children, titulo, descripcion, noindex }: { children: ReactNode; titulo: string; descripcion?: string; noindex?: boolean }) {
+  const cab = useRef<HTMLDivElement>(null)
+  useEffect(() => {   // menú móvil del encabezado del sitio (el script original no corre dentro de React)
+    const h = cab.current?.querySelector('header.sa-nav') as HTMLElement | null
+    const b = h?.querySelector('.sa-nav-btn') as HTMLElement | null
+    if (!h || !b) return
+    b.onclick = () => { h.style.setProperty('--sa-h', h.getBoundingClientRect().bottom + 'px'); h.classList.toggle('abierto') }
+    h.onclick = (ev) => { if (ev.target === h) h.classList.remove('abierto') }
+    if (!document.querySelector('link[data-fuente]')) {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.fuente = '1'
+      l.href = 'https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700;800&display=swap'; document.head.appendChild(l)
+    }
+  }, [])
   useEffect(() => {
     document.title = titulo
     if (descripcion) {
@@ -78,40 +91,9 @@ export default function Marco({ children, titulo, descripcion, noindex }: { chil
   }, [titulo, descripcion, noindex])
   return (
     <div className="tr-app">
-      <header className="top">
-        <div className="w">
-          <a href="/" aria-label="SharkAutos inicio"><img src="/img/sharkautos-logo-oscuro.png?v=3" alt="SharkAutos" width={150} height={44} /></a>
-          <nav aria-label="Transferencias">
-            <a href="/transferir/">Personas</a>
-            <a href="/transferir/automotoras/">Automotoras</a>
-            <a href="/transferir/seguimiento/">Mi trámite</a>
-            <a href="/" className="sec">Informe por patente</a>
-          </nav>
-        </div>
-      </header>
+      <div ref={cab} dangerouslySetInnerHTML={{ __html: HEADER }} />
       {children}
-      <footer className="pie">
-        <div className="w">
-          <div>
-            <img src="/img/sharkautos-logo-oscuro.png?v=3" alt="SharkAutos" width={140} height={41} />
-            <p>Transferencia de vehículos 100 % en línea, con firma electrónica ante notario.</p>
-          </div>
-          <div>
-            <b>Transferencias</b>
-            <a href="/transferir/">Para personas</a>
-            <a href="/transferir/automotoras/">Para automotoras</a>
-            <a href="/transferir/seguimiento/">Seguimiento de mi trámite</a>
-            <a href="/transferir/terminos/">Términos y condiciones</a>
-          </div>
-          <div>
-            <b>Contacto</b>
-            <a href={`mailto:${SOPORTE}`}>{SOPORTE}</a>
-            <a href="/">Informe por patente</a>
-            <a href="/quienes-somos/">Quiénes somos</a>
-          </div>
-        </div>
-        <p className="copy">© 2026 SharkAutos · SharkAzul SpA</p>
-      </footer>
+      <div dangerouslySetInnerHTML={{ __html: FOOTER }} />
       <Chat />
     </div>
   )
